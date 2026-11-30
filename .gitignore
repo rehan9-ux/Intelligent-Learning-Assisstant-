@@ -56,6 +56,11 @@ test_physics_notes.pdf
 # PowerPoint Presentations
 *.pptx
 
+# Internal Notes, Guides & Synopses
+an Offline Adaptive AI Study Assist.txt
+ILA_STUDY_GUIDE_AND_VIVA_PREP.md
+PROJECT_STRUCTURE_AND_CODEBASE_GUIDE.md
+
 # Design mockups
 stitch_ila_offline_study_dashboard/
 
