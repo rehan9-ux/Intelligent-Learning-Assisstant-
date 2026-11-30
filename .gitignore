@@ -47,6 +47,15 @@ push.bat
 *Guide*.pdf
 ILA — Build Workflow*.pdf
 
+# Course & Sample PDFs
+SWE.pdf
+sample.pdf
+test_physics_notes.pdf
+*.pdf
+
+# PowerPoint Presentations
+*.pptx
+
 # Design mockups
 stitch_ila_offline_study_dashboard/
 
