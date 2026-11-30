@@ -41,3 +41,12 @@ htmlcov/
 # Local helper scripts
 push.bat
 
+# Internal Workflow & Guide PDFs (User Request: do not push)
+*Workflow*.pdf
+*workflow*.pdf
+*Guide*.pdf
+ILA — Build Workflow*.pdf
+
+# Design mockups
+stitch_ila_offline_study_dashboard/
+

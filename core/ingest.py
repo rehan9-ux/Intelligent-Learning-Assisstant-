@@ -242,9 +242,14 @@ def ingest_document(
     }
 
 
-def query_vector_store(query_text: str, top_k: int = TOP_K_RESULTS) -> List[Dict[str, Any]]:
+def query_vector_store(
+    query_text: str,
+    top_k: int = TOP_K_RESULTS,
+    source_filter: Optional[str] = None
+) -> List[Dict[str, Any]]:
     """
     Performs semantic search against ChromaDB using query embeddings.
+    Optionally filters chunks strictly by source PDF document.
     Returns list of matching chunk dicts sorted by relevance.
     """
     clean_query = query_text.strip().lower()
@@ -260,11 +265,15 @@ def query_vector_store(query_text: str, top_k: int = TOP_K_RESULTS) -> List[Dict
     # Generate query vector
     query_vector = generate_embedding(clean_query)
 
-    results = collection.query(
-        query_embeddings=[query_vector],
-        n_results=min(top_k, collection.count()),
-        include=["documents", "metadatas", "distances"]
-    )
+    query_kwargs = {
+        "query_embeddings": [query_vector],
+        "n_results": min(top_k, collection.count()),
+        "include": ["documents", "metadatas", "distances"]
+    }
+    if source_filter:
+        query_kwargs["where"] = {"source_file": source_filter}
+
+    results = collection.query(**query_kwargs)
 
     formatted_results = []
     if results and "documents" in results and results["documents"]:

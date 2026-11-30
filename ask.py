@@ -14,7 +14,8 @@ if hasattr(sys.stdout, 'reconfigure'):
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core.ingest import ingest_document, query_vector_store, get_indexed_stats
-from core.rag import query_rag_stream, format_retrieved_context
+from core.rag import format_retrieved_context
+from core.executor import execute_stream
 
 
 def main():
@@ -66,22 +67,33 @@ def main():
                 print("Exiting. Good luck with your meeting!")
                 break
 
-            print("\nILA Answer: ", end="", flush=True)
             full_response = ""
-            for token in query_rag_stream(q):
-                full_response += token
-                print(token, end="", flush=True)
+            citations = []
+            detected_category = None
+
+            for event in execute_stream(q):
+                event_type = event.get("type")
+                if event_type == "metadata":
+                    detected_category = event.get("category")
+                    print(f"\n[Routing Category: {detected_category}]")
+                    print("ILA Answer: ", end="", flush=True)
+                elif event_type == "token":
+                    token = event.get("token", "")
+                    full_response += token
+                    print(token, end="", flush=True)
+                elif event_type == "sources":
+                    citations = event.get("sources", [])
+
             print("\n")
 
-            # Print source citation only if the answer was actually grounded
-            chunks = query_vector_store(q, top_k=2)
+            # Print source citations if available and grounded
             is_unanswered = "don't have enough information" in full_response or "not in your uploaded" in full_response
-            
-            if chunks and not is_unanswered and chunks[0].get("similarity_score", 0) >= 0.50:
-                _, sources = format_retrieved_context(chunks)
-                if sources:
+            if citations and not is_unanswered:
+                valid_sources = [s for s in citations if s.get("similarity_score", 0) >= 0.50]
+                if valid_sources:
                     print("-" * 50)
-                    print(f"📌 Citation: {sources[0]['source_file']} (Page {sources[0]['page_number']}) | Relevance: {sources[0]['similarity_score'] * 100:.1f}%")
+                    for s in valid_sources[:2]:
+                        print(f"📌 Citation: {s['source_file']} (Page {s['page_number']}) | Relevance: {s['similarity_score'] * 100:.1f}%")
                     print("-" * 50)
 
         except KeyboardInterrupt:

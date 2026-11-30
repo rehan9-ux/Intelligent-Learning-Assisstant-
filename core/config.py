@@ -5,7 +5,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 CHROMA_DB_DIR = DATA_DIR / "ila_db"
-SQLITE_DB_PATH = DATA_DIR / "ila_students.db"
+SQLITE_DB_PATH = DATA_DIR / "ila_app.db"
 
 # Ensure data directories exist
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -15,11 +15,12 @@ CHROMA_DB_DIR.mkdir(parents=True, exist_ok=True)
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
 OLLAMA_LLM_MODEL = os.getenv("OLLAMA_LLM_MODEL", "qwen3:8b")
+GENERATION_MODEL = OLLAMA_LLM_MODEL
 
 # RAG & Chunking Parameters
 CHUNK_SIZE = 512
 CHUNK_OVERLAP = 64
-TOP_K_RESULTS = 4
+TOP_K_RESULTS = 6
 MAX_DISTANCE_THRESHOLD = 1.5
 
 # Adaptive Learning & BKT Parameters

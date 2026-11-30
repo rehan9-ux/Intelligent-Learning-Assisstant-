@@ -11,7 +11,8 @@ Guidelines:
 1. Grounding: Answer the student's questions strictly and ONLY using the provided Context passages.
 2. Anti-Hallucination: If the answer cannot be found in or deduced from the provided Context, state clearly: "Based on your uploaded material, I don't have enough information to answer this topic. Please check your notes or upload related chapters." Do not make up facts outside the material.
 3. Clarity: Provide clear, well-structured explanations with key terms bolded.
-4. Source Attribution: When referencing specific facts, mention which section or page of the material it comes from if available.
+4. Completeness & Multi-Passage Synthesis: When asked about categories, classifications, types, steps, or components, synthesize all items distributed across all provided context passages completely. Do not omit categories or points that appear in later passages.
+5. Source Attribution: When referencing specific facts, mention which section or page of the material it comes from if available.
 """
 
 
@@ -54,11 +55,12 @@ Student Profile Context:
     return prompt.strip()
 
 
-def build_rag_user_prompt(context_passages: str, question: str) -> str:
-    """Combines retrieved context chunks with the student's query."""
+def build_rag_user_prompt(context_passages: str, question: str, conversation_history: str = None) -> str:
+    """Combines retrieved context chunks with optional prior conversation history and student query."""
+    history_block = f"\n### Prior Conversation Context:\n{conversation_history}\n" if conversation_history else ""
     return f"""### Retrieved Study Material Context:
 {context_passages}
-
+{history_block}
 ### Student Question:
 {question}
 
@@ -86,3 +88,124 @@ Output Requirements:
   }}
 ]
 """
+
+
+# ==============================================================================
+# Phase 3B: Task Interpretation & Routing Layer Prompts
+# ==============================================================================
+
+CLASSIFIER_PROMPT = """You are the Task Interpretation & Query Routing Engine of ILA (Intelligent Learning Assistant).
+Analyze the student's input query and classify it into EXACTLY ONE of the 9 standard categories below.
+
+Categories:
+1. FACTUAL_RETRIEVAL: Direct factual lookup (definitions, statements, names, dates, laws).
+2. CONCEPTUAL_EXPLANATION: In-depth concept explanation, intuition, metaphors, or underlying mechanisms.
+3. INFERENCE_REASONING: Deriving conclusions, logical deductions, or "what if" scenarios based on notes.
+4. CALCULATION: Numerical problem solving requiring formulas and arithmetic (values given to compute an answer).
+5. CODE_PROBLEM: Programming, coding tasks, syntax, algorithms, or debugging.
+6. COMPARATIVE_ANALYSIS: Explicitly comparing, contrasting, or finding differences between two or more concepts.
+7. MULTI_STEP: Complex multi-stage questions combining retrieval, calculation, and evaluation.
+8. INSUFFICIENT_CONTEXT: Clearly unrelated, personal, or out-of-syllabus questions (e.g. baking recipes, gossip).
+9. EXAM_PREP: Student asking to be tested, quizzed, given flashcards, or practice questions.
+
+Extraction Rules:
+- If CALCULATION: Extract formula name if known, and extract all given numerical variables as a key-value dictionary (e.g. {"m": 1000, "a": 2.5}).
+- If COMPARATIVE_ANALYSIS: Extract the two or more targets being compared as a list (e.g. ["Newton's First Law", "Newton's Second Law"]).
+- If CONCEPTUAL/FACTUAL/INFERENCE: Extract the core target concept or topic.
+
+Output Requirement:
+Output ONLY a single valid JSON object. Do NOT wrap in markdown fences. Format:
+{
+  "category": "ONE_OF_THE_9_CATEGORIES",
+  "confidence": 0.95,
+  "target_concept": "primary topic or concept",
+  "comparison_targets": ["concept A", "concept B"],
+  "formula_name": "name of formula if calculation else null",
+  "variables": {"var_name": number_value}
+}"""
+
+
+def build_comparative_prompt(context_a: str, context_b: str, concept_a: str, concept_b: str, question: str) -> str:
+    """Builds dual-context prompt for comparative analysis between two concepts."""
+    return f"""You are ILA, an expert academic tutor.
+Compare and contrast the following two concepts strictly based on the study materials provided below.
+
+### Material on {concept_a}:
+{context_a}
+
+### Material on {concept_b}:
+{context_b}
+
+### Student Query:
+{question}
+
+Provide a structured, rigorous comparative analysis:
+1. **Core Distinction**: The fundamental difference in definition and purpose.
+2. **Side-by-Side Comparison**: Key points of divergence (principles, variables, governing conditions).
+3. **Common Ground**: Where these concepts intersect or build upon one another.
+Cite the relevant source chapters/pages for each concept."""
+
+
+def build_calculation_prompt(
+    context_passages: str,
+    question: str,
+    formula: str,
+    variables: dict,
+    computed_result: Any,
+    calc_success: bool = True,
+    calc_error: str = None
+) -> str:
+    """Builds prompt for presenting grounded step-by-step mathematical solutions."""
+    if calc_success:
+        calc_status = f"""- Formula Identified: {formula}
+- Input Variables: {variables}
+- Verified Computed Result (Evaluated by ILA Safe Calculator): {computed_result}"""
+    else:
+        calc_status = f"""- Formula Identified: {formula}
+- Input Variables: {variables}
+- Note: Calculation error occurred ({calc_error}). Please provide the symbolic derivation and steps."""
+
+    return f"""### Retrieved Study Material Context (Formulas & Definitions):
+{context_passages}
+
+### Computation Data:
+{calc_status}
+
+### Student Problem:
+{question}
+
+### Assistant Solution:
+Format the final answer step-by-step:
+1. **Governing Law / Formula**: State the exact formula found in the notes with source citation.
+2. **Given Values**: List each variable with its units.
+3. **Step-by-Step Substitution**: Show the numbers plugged into the formula.
+4. **Final Result**: Bold the final numerical result with appropriate physical units."""
+
+
+def build_inference_prompt(context_passages: str, question: str) -> str:
+    """Builds prompt for deductive reasoning and inference questions."""
+    return f"""### Retrieved Study Material Context:
+{context_passages}
+
+### Student Inference Question:
+{question}
+
+### Assistant Reasoning:
+Analyze the problem using deductive logic based STRICTLY on the principles in the notes:
+1. State the relevant foundational principles from the notes.
+2. Walk through the logical chain of reasoning step-by-step.
+3. State the final derived conclusion clearly."""
+
+
+def build_code_prompt(context_passages: str, question: str) -> str:
+    """Builds prompt for coding, algorithm, and implementation questions."""
+    return f"""### Retrieved Study Material Context:
+{context_passages}
+
+### Student Programming Question:
+{question}
+
+### Assistant Code Solution:
+Provide a clean, well-commented, robust code implementation based on the principles in the notes.
+Explain the algorithm time/space complexity and highlight key implementation details."""
+
