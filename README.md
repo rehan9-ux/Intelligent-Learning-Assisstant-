@@ -41,10 +41,9 @@ MINI PROJECT/
 │   ├── ila_students.db                      # Local SQLite database (profiles, quiz logs)
 │   └── ila_db/                              # ChromaDB persistent vector database
 │
+├── app.py                                   # Streamlit Web Application entrypoint
 ├── ask.py                                   # Interactive Terminal CLI for PDF Q&A
-├── requirements.txt                         # Pinned Python package dependencies
-├── PROJECT_STRUCTURE_AND_CODEBASE_GUIDE.md  # Detailed code walkthrough & architecture guide
-└── ILA_STUDY_GUIDE_AND_VIVA_PREP.md         # Comprehensive viva prep & theory guide
+└── requirements.txt                         # Pinned Python package dependencies
 ```
 
 ---
