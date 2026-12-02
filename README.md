@@ -71,24 +71,23 @@ MINI PROJECT/
 
 ---
 
-## 🚀 Getting Started (For Team Members)
+## 🚀 Getting Started (Full Setup & Run Guide)
 
 ### 1. Prerequisites
-- **Python 3.10+** (tested on 3.11/3.14)
-- **Ollama**: [Download Ollama for Windows](https://ollama.com/download)
+- **Python 3.10+** (tested on 3.11 / 3.14)
+- **Ollama**: [Download Ollama](https://ollama.com/download)
 
-Pull the required offline models:
+Pull the required offline models (one-time download):
 ```bash
 ollama pull nomic-embed-text
 ollama pull qwen3:8b
 ```
 
-### 2. Setup Virtual Environment
-Clone the repository and create your local virtual environment:
+### 2. Clone & Setup Virtual Environment
 ```bash
 # Clone the repository
-git clone <YOUR_GITHUB_REPO_URL>
-cd "MINI PROJECT"
+git clone https://github.com/rehan9-ux/Intelligent-Learning-Assisstant-.git
+cd Intelligent-Learning-Assisstant-
 
 # Create virtual environment
 python -m venv ila_env
@@ -105,19 +104,39 @@ source ila_env/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Verify Setup
-Run the smoke and RAG tests to verify everything is working locally:
+### 3. Start the Local AI Backend (Ollama)
+Open a terminal and start the Ollama background server (skip if Ollama desktop app is already running):
 ```bash
-python tests/test_smoke.py
-python tests/test_rag.py
+ollama serve
 ```
 
-### 4. Interactive CLI Q&A
-Index any PDF document and ask questions from it directly:
+### 4. Launch the ILA Web Application (Streamlit)
+In your activated virtual environment terminal, run:
+```bash
+streamlit run app.py
+```
+The app will automatically open in your browser at **`http://localhost:8501`**.
+
+**Optional — Host on Local Wi-Fi / LAN (Multi-Device Access):**
+```bash
+streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+```
+Other devices on the same Wi-Fi/hotspot can then access ILA at `http://<YOUR_HOST_IP>:8501`.
+
+### 5. Verify Setup (Automated Tests)
+Run the test suites to verify offline runtime, RAG, BKT quizzes, SM-2 revision, and Quality Gates:
+```bash
+python tests/test_smoke.py
+python tests/test_gate_a.py
+python tests/test_gate_b.py
+```
+
+### 6. Optional: Interactive CLI Mode
+You can also index a PDF and ask questions directly from the terminal:
 ```bash
 python ask.py
 # Or supply a PDF path directly:
-python ask.py "sample.pdf"
+python ask.py "your_notes.pdf"
 ```
 
 ---

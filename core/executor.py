@@ -17,7 +17,7 @@ from core.config import (
 from core.ingest import query_vector_store
 from core.rag import format_retrieved_context, query_rag, query_rag_stream
 from core.router import classify_query
-from core.calculator import safe_eval
+from core.calculator import safe_eval, extract_direct_math_expression
 from core.prompts import (
     DEFAULT_SYSTEM_PROMPT,
     build_adaptive_system_prompt,
@@ -84,10 +84,33 @@ def _handle_calculation(
 ) -> Dict[str, Any]:
     """
     Handles CALCULATION queries:
-    1. Retrieves formula from notes (optionally filtered by source_file).
+    0. Fast-path: If query is a direct arithmetic/math expression (e.g. '3+5'),
+       evaluates it instantly (<1ms) via AST safe_eval without LLM or PDF lookup.
+    1. Otherwise, retrieves formula from notes (optionally filtered by source_file).
     2. Uses AST safe_eval to compute the numerical result.
     3. LLM formats grounded step-by-step solution.
     """
+    direct_expr = extract_direct_math_expression(query)
+    if direct_expr:
+        calc_res = safe_eval(direct_expr)
+        if calc_res.get("success"):
+            result_val = calc_res["result"]
+            answer = (
+                f"**Expression:** `{direct_expr}`\n\n"
+                f"**Result:** **{result_val}**\n\n"
+                f"*(Evaluated directly in <1 ms by ILA Safe AST Calculator)*"
+            )
+            return {
+                "answer": answer,
+                "category": "CALCULATION",
+                "entities": classification,
+                "execution_path": "Direct Math -> SafeCalculator (<1ms)",
+                "sources": [],
+                "context_used": "",
+                "is_grounded": True,
+                "calculation_data": calc_res
+            }
+
     target = classification.get("target_concept") or query
     formula_name = classification.get("formula_name") or target
     variables = classification.get("variables", {})

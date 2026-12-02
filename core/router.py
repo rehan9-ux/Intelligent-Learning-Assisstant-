@@ -89,13 +89,15 @@ def fast_heuristic_classify(query: str) -> Optional[Dict[str, Any]]:
         }
 
     # 3. Calculation / Numerical
+    from core.calculator import extract_direct_math_expression
     has_numbers = bool(re.search(r'\d+', clean_q))
+    has_math_expr = bool(re.search(r'\d\s*[\+\-\*\/\^%]\s*[\(\d]', clean_q)) or (extract_direct_math_expression(clean_q) is not None)
     calc_words = [
         "calculate", "compute", "solve", "evaluate", "find the", "net force",
         "acceleration", "speed", "velocity", "kinetic energy", "work done",
         "formula", "mass of", "kg", "m/s"
     ]
-    if has_numbers and any(k in q_lower for k in calc_words):
+    if has_numbers and (has_math_expr or any(k in q_lower for k in calc_words)):
         variables = {}
         # Try extracting named variables
         m_match = re.search(r'(?:mass|m)\s*(?:of|=|:|\bis\b)?\s*(\d+(?:\.\d+)?)\s*(?:kg|g)?', clean_q, re.IGNORECASE)

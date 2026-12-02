@@ -7,6 +7,7 @@ Grounded in formulas retrieved from student study notes.
 import ast
 import math
 import operator
+import re
 from typing import Dict, Any, Union, Optional
 
 # Supported operators mapping
@@ -157,3 +158,44 @@ def safe_eval(formula: str, variables: Optional[Dict[str, Any]] = None) -> Dict[
             "result": None,
             "error": str(e)
         }
+
+
+def extract_direct_math_expression(query: str) -> Optional[str]:
+    """
+    Extracts a standalone arithmetic/math expression from a user query if present
+    (e.g., '3+5', 'calculate 25 * 48 + 120', 'what is sqrt(144)?').
+    Returns the normalized expression string if it evaluates cleanly without
+    external variables, or None if the query is a word problem / conceptual question.
+    """
+    if not query or not query.strip():
+        return None
+
+    candidate = query.strip()
+    # Strip common natural-language prefixes and trailing punctuation
+    candidate = re.sub(
+        r'^(?:please\s+)?(?:calculate|compute|evaluate|solve|find|what\s+is|what\'s)\s+',
+        '',
+        candidate,
+        flags=re.IGNORECASE,
+    ).strip()
+    candidate = candidate.rstrip('?=.! ').strip()
+
+    if not candidate:
+        return None
+
+    # Must contain at least one arithmetic operator or allowed math function call
+    has_op = bool(re.search(r'[\+\-\*\/\^%]', candidate))
+    has_func = any(fn in candidate.lower() for fn in ALLOWED_FUNCTIONS if callable(ALLOWED_FUNCTIONS[fn]))
+    if not (has_op or has_func):
+        return None
+
+    # Reject if it still contains words outside allowed math functions/constants
+    tokens = re.findall(r'[a-zA-Z_]+', candidate)
+    for tok in tokens:
+        if tok.lower() not in ALLOWED_FUNCTIONS:
+            return None
+
+    res = safe_eval(candidate, variables={})
+    if res.get("success"):
+        return candidate
+    return None

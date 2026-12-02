@@ -126,6 +126,11 @@ def expand_followup_query(
     if not recent_messages:
         return clean_q
 
+    # Never expand standalone math expressions (e.g., "3+5", "sqrt(144)")
+    from core.calculator import extract_direct_math_expression
+    if extract_direct_math_expression(clean_q) is not None:
+        return clean_q
+
     is_short = len(words) < 5
     has_pronoun = any(re.search(rf'\b{re.escape(p)}\b', clean_q.lower()) for p in PRONOUNS_AND_FOLLOWUPS)
 
